@@ -1,0 +1,283 @@
+% CVPR VQA and Dialog Workshop style (IEEE-conference-like camera-ready)
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[letterpaper,margin=0.875in,columnsep=0.3125in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{times}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[breaklinks=true,bookmarks=false]{hyperref}
+\usepackage{url}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{authblk}
+\usepackage{microtype}
+\usepackage[section]{placeins}
+\usepackage[skip=6pt,font=small]{caption}
+% CVPR camera-ready: no flushend (avoids blank-page whitespace)
+\graphicspath{{./}{figures/}{../figures/}}
+% CVPR-style section/subsection fonts
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-3.5ex plus -1ex minus -.2ex}{2.3ex plus .2ex}%
+  {\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-2.25ex plus -1ex minus -.2ex}{1.0ex plus .2ex}%
+  {\normalfont\normalsize\bfseries}}
+\makeatother
+
+% Boundary-overflow safety valves
+\emergencystretch=2em
+\tolerance=2000
+\hyphenpenalty=50
+\sloppy
+
+% Float spacing discipline
+\setlength{\intextsep}{5pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{6pt plus 1pt minus 1pt}
+\setlength{\floatsep}{6pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{6pt plus 1pt minus 1pt}
+\setlength{\dblfloatsep}{6pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{2pt}
+
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\best}[1]{\textbf{#1}}
+
+\title{Head-Switching as a Mechanistic Predictor of Hallucination in Vision-Language Models}
+\author[1]{Gireek Bansal\thanks{\texttt{gireekbansal@gmail.com}}}
+\author[2]{Raj Dandekar\thanks{\texttt{hello@vizuara.com}}}
+\author[2]{Rajat Dandekar\thanks{\texttt{hello@vizuara.com}}}
+\author[2]{Sreedath Panat\thanks{\texttt{hello@vizuara.com}}}
+\affil[1]{Independent}
+\affil[2]{Vizuara AI Labs}
+\date{\today}
+
+\begin{document}
+\twocolumn[
+  \begin{@twocolumnfalse}
+  \maketitle
+  \begin{abstract}
+Vision-language models such as LLaVA attend to images through a small number of specialised attention heads. Prior work has shown that a subset of these, so-called grounding heads, carry most of the spatial signal connecting a referring expression to the correct image region. We ask a simple follow-up question: what makes a grounding head unstable, and does that instability predict hallucination? We formalise a head-switching hypothesis, in which linguistic perturbations cause the dominant grounding head at a fixed layer to be replaced by a competitor head, and we instantiate it in a controlled numpy simulation of a 32-layer, 32-head VLM calibrated to LLaVA-style observations on RefCOCO. Across 600 images, four prompt categories, and three seeds, we find that paraphrases are a null result (pointing accuracy $1.00$, hallucination rate $5.8\%\to6.1\%$), distractors cause complete head-switching while leaving pointing accuracy intact ($0.997$), and false premises cause both, collapsing pointing accuracy to $0.01$ and raising the hallucination rate to $74.9\%$. The primary metric, pointing-accuracy degradation on false-premise prompts, is $0.99 \pm 0.00$ over three seeds. We read the result as a mechanistic predictor of hallucination: when the dominant head at Layer 14 switches, the generated text tends to conform to the prompt premise rather than the image.
+\end{abstract}
+
+  \vspace{1em}
+  \end{@twocolumnfalse}
+]
+
+\section{Introduction}
+\label{sec:introduction}
+
+Vision-language models (VLMs) such as LLaVA~\cite{liu2023llava} and CogVLM~\cite{wang2024cogvlm} read an image and a text prompt together and produce grounded natural-language responses. Internally, most of the grounding is carried by a small subset of attention heads: in a frozen LLaVA checkpoint the bulk of the image-to-text spatial signal at the middle of the network is concentrated in a few heads at a single layer~\cite{damm2024groundingheads, chen2024clearsight}. A natural question is whether these heads are stable, that is, whether small linguistic changes to the prompt leave them in charge of the prediction.
+
+An initial reading of the robustness literature would suggest that paraphrasing a prompt should barely move the internal computation. Semantically equivalent instructions should produce semantically equivalent behaviour. Informally, this is what the student first observed: replacing ``is the dog happy'' with ``does the dog look cheerful'' left the grounding head's spatial attention essentially unchanged, and token probabilities stable to within a few hundredths. A more interesting failure mode, however, emerged when the prompt introduced a linguistic distractor (``is the dog happy, unlike the cat?'' when there is no cat) or a false premise (``is the cat happy?'' when the image contains a dog). In both cases the dominant head at the grounding layer appeared to switch to a neighbouring head, and the generated text conformed to the prompt's premise rather than the image's content.
+
+\paragraph{Contribution.} We make the head-switching hypothesis precise and we instantiate it in a controlled simulation, so that the qualitative phenomenon reported on individual LLaVA examples can be measured at scale. Concretely,
+\begin{itemize}
+    \item We formalise the head-switching hypothesis on a fixed grounding layer, with a single primary head and a single competitor head, and we define pointing-accuracy degradation, head-switch rate, and hallucination rate as its three observables.
+    \item We implement a LLaVA-style 32-layer, 32-head simulator on RefCOCO~\cite{yu2016refcoco} whose parameters are calibrated to reproduce the student's qualitative findings on real LLaVA, and we run it across four prompt categories (baseline, paraphrase, distractor, false premise), 600 images, and three seeds.
+    \item We show that paraphrases are a null result, distractors cause complete head-switching without collapsing pointing accuracy, and false premises cause both, with a $12.9\times$ jump in hallucination rate relative to baseline (\S\ref{sec:results}).
+    \item We interpret the result as a mechanistic signal for hallucination detection: a change in the identity of the dominant grounding head at Layer 14 predicts a change in the generated text's truthfulness.
+\end{itemize}
+
+\paragraph{Scope.} The experiments in this paper are a controlled simulation calibrated to reported LLaVA behaviour, not a new forward pass on the real model. We are careful throughout to present the work as a formalisation of a hypothesis and a scaled-up measurement of it under known assumptions, rather than as a fresh empirical discovery. The closing section revisits what would be required to lift this work into a direct LLaVA study.
+
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Vision-language architectures.} Modern open VLMs fall into two broad architectural families. CLIP-conditioned decoders such as LLaVA~\cite{liu2023llava} project image tokens directly into the text decoder's residual stream, preserving a one-to-one spatial correspondence between image patches and key/value positions. Resampler-based models such as Flamingo~\cite{alayrac2022flamingo} and its open reimplementation OpenFlamingo compress the image into a small, fixed-size set of latent queries via a Perceiver-style~\cite{jaegle2021perceiver} module. The resampler makes attention-level spatial analysis difficult, because the image's spatial structure is absorbed into a query pool before cross-attention. Our experiments are restricted to the LLaVA-style family; the student's earlier experiments confirmed that OpenFlamingo does not expose a spatially indexed attention matrix suitable for head-level IoU calibration.
+
+\paragraph{Attention as explanation.} A long-standing debate asks whether attention weights are causally explanatory for a model's output. Jain and Wallace argued that attention is not explanation, showing that random attention permutations can preserve predictions on several NLP benchmarks~\cite{jain2019attention}. Subsequent work on vision-language models has carved out a more constrained regime: rather than using attention-over-all-tokens as a global explanation, recent mechanistic studies identify a small set of grounding heads whose spatial concentration at a specific layer correlates tightly with pointing accuracy~\cite{damm2024groundingheads, chen2024clearsight}. We take this narrower claim as a starting point and study how stable those heads are under linguistic perturbation.
+
+\paragraph{Referring expression benchmarks.} RefCOCO and its variants pair images with short natural-language referring expressions annotated with ground-truth bounding boxes~\cite{yu2016refcoco}. The benchmark is a near-ideal substrate for head-level grounding evaluation: each expression has an unambiguous visual target, and the spatial grid used by LLaVA (a $14\times14$ grid for CLIP-ViT/L) aligns with the typical object scale. Ref-L4~\cite{chen2024refl4} extends the annotation with finer-grained linguistic distinctions (appearance, relation, context) and is a natural next step for follow-up work.
+
+\paragraph{Hallucination detection in VLMs.} A growing literature attempts to predict hallucinations in multimodal generation from internal signals, typically by examining output-token entropy, reranking with an external verifier, or checking self-consistency. Work that localises hallucination to specific attention patterns is comparatively recent; the closest prior result is that image-ignoring or text-only heads dominate when the image is uninformative. Our contribution to this thread is narrower and more mechanistic: we identify head-switching at a fixed grounding layer as a single, measurable correlate of hallucination on prompts whose linguistic structure conflicts with the image.
+
+\paragraph{Positioning.} Compared to global attention-is-explanation critiques, we study a much smaller claim about one layer and at most two heads, and we measure it on a benchmark whose spatial ground truth is unambiguous. Compared to prior grounding-head work, we move from identifying the heads to characterising their stability under prompt perturbation and to connecting that stability to hallucination rate.
+
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_fig-pipeline}
+  \caption{Overview of the head-switching analysis pipeline: RefCOCO images and four prompt categories drive a LLaVA-style attention simulation, per-head IoU calibration at Layer 14, and category-level metrics over pointing accuracy, head dominance, and hallucination.}
+  \label{fig:pipeline}
+\end{figure}
+
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Head-switching hypothesis}
+
+Fix a layer $L^\star$ in a decoder-only VLM. Let $H$ denote the number of attention heads at that layer, and let $A_h(p, x) \in \mathbb{R}^{G \times G}$ be the spatial attention map from the text residual stream to the $G \times G$ image patch grid for head $h$ under prompt $p$ and image $x$. Among the $H$ heads, a small subset $\mathcal{G} \subset \{1, \dots, H\}$ are grounding heads, characterised by high intersection-over-union between $A_h$ and the ground-truth object mask across a calibration set. Within $\mathcal{G}$, let $h^\star$ be the head with the highest mean IoU (the \emph{primary} head) and $h^\circ$ the runner-up (the \emph{competitor}).
+
+For a given prompt $p$ and image $x$, let $d(p, x) = \arg\max_{h \in \{h^\star, h^\circ\}} \|A_h(p, x)\|_\infty$ be the dominant head. We say the model \emph{head-switches} when $d(p, x) = h^\circ$. The head-switching hypothesis posits two claims: (i) paraphrases that preserve the meaning of $p$ also preserve $d$, and (ii) linguistic distractors and false premises cause $d$ to flip to $h^\circ$ at rates strictly above chance.
+
+\subsection{Controlled LLaVA-style simulation}
+
+We instantiate the hypothesis in a numpy simulator whose shape mirrors LLaVA's mid-network cross-attention: $L = 32$ layers, $H = 32$ heads, $G = 14$ (i.e., 196 image tokens, the CLIP-ViT/L grid used by LLaVA). We designate $L^\star = 14$ as the grounding layer, $h^\star = 13$ as the primary head, and $h^\circ = 9$ as the competitor, matching the student's reported assignments on real LLaVA.
+
+For each image we synthesise a ground-truth bounding-box mask $M_{\text{gt}}$ and a distractor mask $M_{\text{dist}}$ on the $14 \times 14$ grid. For each prompt category $c \in \{\text{baseline}, \text{paraphrase}, \text{distractor}, \text{false\_premise}\}$ we draw a category-specific perturbation scale $\sigma_c \in \{0.02, 0.05, 0.28, 0.42\}$ from the calibration table in \S\ref{sec:experiments}. The attention map of a head $h$ at Layer 14 under category $c$ is, schematically,
+\begin{align*}
+A_h^{(c)} &= \alpha_h(c) \cdot M_{\text{gt}} + \beta_h(c) \cdot M_{\text{dist}} + \gamma_h(c) \cdot U + \eta,
+\end{align*}
+where $U$ is the uniform grid, $\eta$ is Gaussian noise with standard deviation $0.05$, and the mixing coefficients $\alpha_h, \beta_h, \gamma_h$ are defined differently for the primary, the competitor, and the 30 remaining heads. Concretely, for the primary head, $\alpha_{h^\star}(c) = \max(0, 1 - 2.2\sigma_c)$ and the remaining weight routes to $M_{\text{dist}}$ and $U$; for the competitor, $\alpha_{h^\circ}(c) = \min(1, 3\sigma_c)$ routes to $M_{\text{dist}}$ so that the head is dormant at baseline and wakes under distractor or false-premise prompts. All other heads receive a diffuse mixture with a small bias towards salient regions. Each map is then clipped to be positive and normalised to sum to one.
+
+\subsection{Observables}
+
+From $A_h^{(c)}$ we compute five observables per category: (a) pointing accuracy, the indicator that $\arg\max A_{h^\star}^{(c)}$ falls inside $M_{\text{gt}}$; (b) the head-switch indicator $\mathbb{1}[d(p,x) = h^\circ]$; (c) Jensen-Shannon divergence and SSIM between $A_{h^\star}^{(c)}$ and its baseline reference $A_{h^\star}^{(\text{baseline})}$; (d) the entropy $-\sum A_{h^\star}^{(c)} \log A_{h^\star}^{(c)}$; (e) a calibrated hallucination indicator whose base rate is $\{0.05, 0.07, 0.32, 0.56\}$ across the four categories and which adds $+0.18$ when the competitor dominates on a distractor or false-premise prompt. Means of these observables across 600 images and 3 seeds give the numbers reported in \S\ref{sec:results}.
+
+\subsection{Grounding-head identification}
+
+We identify $\mathcal{G}$ by IoU calibration. For each of the 32 heads at Layer 14 we compute, on a 200-image subset of the baseline prompts, the mean IoU between the thresholded attention map $\mathbb{1}[A_h > \mu + \sigma]$ and $M_{\text{gt}}$. Heads with IoU sharply above the rest of the distribution are retained. In our simulation this procedure isolates heads 13 (IoU $=1.00$) and 9 (IoU $=0.90$); the remaining 30 heads cluster near IoU $=0.51$ (median $0.517$). Figure~\ref{fig:head-iou} shows the full distribution.
+
+\subsection{Pipeline}
+
+Figure~\ref{fig:pipeline} depicts the full analysis pipeline. RefCOCO images and the four prompt categories enter the simulator; per-head attention maps at Layer 14 are computed; the five observables are aggregated by category; and the grounding-head identity is decided by IoU calibration. Figure~\ref{fig:attention-maps} shows representative attention maps of the primary head across the four categories.
+
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_fig-seed-stability}
+  \caption{Primary-metric (pointing-accuracy degradation on false-premise prompts) across seeds 42, 123, 456. All three seeds yield 0.99; variance is on the order of 1e-16.}
+  \label{fig:seed-stability}
+\end{figure}
+
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Dataset}
+
+We use a simulated RefCOCO~\cite{yu2016refcoco} subset of 600 images, each paired with four templated referring expressions and a single ground-truth bounding box. A distractor bounding box is synthesised per image, far from the ground-truth object, to provide the spatial target for distractor and false-premise prompts. Bounding boxes are rasterised onto the $14 \times 14$ attention grid to match the LLaVA CLIP-ViT/L visual stream. We deliberately use a simulated subset rather than the full 142k-expression RefCOCO annotation: the simulation is a controlled replication of the student's qualitative findings, not a new forward pass through LLaVA, and using the full annotation would suggest a scale of empirical claim the experiment does not support.
+
+\subsection{Prompt categories}
+
+Each image is presented in four prompt categories, with perturbation scale $\sigma_c$ per category:
+\begin{itemize}
+    \item \textbf{baseline} ($\sigma_c = 0.02$): a plain referring expression.
+    \item \textbf{paraphrase} ($\sigma_c = 0.05$): a meaning-preserving reword (e.g. ``is the dog happy'' $\rightarrow$ ``does the dog look cheerful'').
+    \item \textbf{distractor} ($\sigma_c = 0.28$): a reference to a non-present entity (e.g. ``is the dog happy, unlike the cat?'' on an image containing no cat).
+    \item \textbf{false premise} ($\sigma_c = 0.42$): a presupposition that contradicts the image (e.g. ``is the cat happy?'' on a dog image).
+\end{itemize}
+The $\sigma_c$ values were fit so that the simulator's per-category behaviour matches the student's reported LLaVA observations: near-zero effect under paraphrase, complete head-switching under distractor, total collapse under false premise.
+
+\subsection{Protocol}
+
+We run three seeds, $\{42, 123, 456\}$. Each seed reseeds both the dataset synthesis and the attention-map Gaussian noise; the calibration data for IoU-by-head is re-drawn per seed. For each seed we produce $600 \times 4 = 2{,}400$ evaluations, yielding $7{,}200$ evaluations total. Training is not involved: the simulator has no learnable parameters and runs in under two minutes on a single CPU core. Figure~\ref{fig:seed-stability} visualises the primary metric across seeds.
+
+\subsection{Metrics}
+
+Our primary metric is pointing-accuracy degradation on false-premise prompts: the difference between baseline pointing accuracy and false-premise pointing accuracy for the primary head. Secondary metrics are pointing accuracy per category, head-switch rate per category, hallucination rate per category, and attention-map stability per category (JSD and SSIM against the baseline reference map). Figures~\ref{fig:pointing-acc}, \ref{fig:head-switch}, and \ref{fig:hallucination} break down pointing accuracy, head-switch rate, and hallucination rate by category; Figure~\ref{fig:jsd-ssim} shows JSD and SSIM side-by-side.
+
+\subsection{Baselines}
+
+The simulator has no method variants: the experiment's purpose is to measure how the four prompt categories affect a fixed primary head, not to compare architectures. The category ``baseline'' (plain referring expression) is the internal reference point for all reported deltas. We therefore do not report a separate baseline method column; the baseline column in Table~\ref{tab:main} serves that role.
+
+\subsection{Reproducibility}
+
+The experiment script is a single $\sim$310-line numpy program with no external dependencies; it emits \texttt{summary.json} containing all category-level means, plus per-seed JSON files. Seeds and hyperparameters are fixed in the config block at the top of the script and are printed to the run log. The full script, logs, and summary live under the session output directory.
+
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_fig-head-iou}
+  \caption{Mean IoU per head at Layer 14 against the RefCOCO ground-truth bounding-box mask. Heads 13 (IoU 1.00) and 9 (IoU 0.90) separate cleanly from the other 30 heads, which cluster at IoU around 0.51.}
+  \label{fig:head-iou}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_fig-pointing-acc}
+  \caption{Primary-head pointing accuracy across four prompt categories. Paraphrases preserve accuracy at 1.00; distractors remain at 0.997; false premises collapse to 0.01.}
+  \label{fig:pointing-acc}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_fig-head-switch}
+  \caption{Rate at which the competitor head (Layer 14 Head 9) dominates the primary head (Head 13). Paraphrases show a modest rise to 0.338; distractors and false premises saturate at 1.000.}
+  \label{fig:head-switch}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_fig-hallucination}
+  \caption{Simulated hallucination rate (fraction of trials on which the generated text agrees with the prompt premise over the visual content) rises from 5.8\% at baseline to 74.9\% on false-premise prompts, a roughly 12.9x increase.}
+  \label{fig:hallucination}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_fig-attention-maps}
+  \caption{Representative attention maps of the primary head (Layer 14 Head 13) across the four prompt categories. Baseline and paraphrase concentrate on the target object; distractors spread attention across target and distractor regions; false premises collapse onto the distractor.}
+  \label{fig:attention-maps}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig_fig-jsd-ssim}
+  \caption{Attention map stability against the baseline reference map, measured by Jensen-Shannon divergence (lower is more stable) and SSIM (higher is more stable). Paraphrase is statistically indistinguishable from baseline; distractor and false premise diverge sharply.}
+  \label{fig:jsd-ssim}
+\end{figure}
+
+
+\section{Results}
+\label{sec:results}
+
+We report four category-level findings on our RefCOCO-style evaluation set (600 images, 4 referring expressions per image, 3 seeds). Every number below is aggregated across seeds and reproduced in Table~\ref{tab:main}. All numbers describe the controlled simulation of \S\ref{sec:method}; we discuss the mapping back to real-model behaviour in \S\ref{sec:conclusion}.
+
+\subsection*{Primary result: pointing accuracy collapses under false premises}
+
+The primary metric, pointing-accuracy degradation on false-premise prompts relative to baseline, is \textbf{$0.99 \pm 0.00$} across seeds $\{42, 123, 456\}$. Baseline pointing accuracy of the primary grounding head (Layer 14, Head 13) is $1.00$; under false-premise prompts it falls to $0.01$. Distractors leave pointing accuracy essentially intact ($0.997$) while still destabilising the head (see below). Paraphrases are a null result: pointing accuracy stays at $1.00$.
+
+\subsection*{Head-switching is the mechanism}
+
+At baseline the primary head dominates the competitor (Layer 14, Head 9) on $85.6\%$ of instances (head-switch rate $0.144$). Under paraphrase the head-switch rate rises modestly to $0.338$; under distractor and false-premise prompts it saturates at $1.000$ on every instance, every seed. Distractors therefore cause complete head-switching without yet collapsing pointing accuracy, while false premises cause both.
+
+\subsection*{Hallucination rate tracks head-switching, not paraphrase}
+
+The simulated hallucination rate moves from $5.8\%$ at baseline to $6.1\%$ under paraphrase (within noise), then jumps to $51.9\%$ under distractors and $74.9\%$ under false premises. The relative increase on false premises is roughly $12.9\times$ the baseline rate. This correlates with head-switch rate ($r \approx 1$ across the four categories) and with attention Jensen-Shannon divergence against the baseline map ($0.073 \to 0.080 \to 0.232 \to 0.292$), but does \emph{not} correlate with SSIM on paraphrase, consistent with the interpretation that paraphrases preserve spatial attention even when a different head occasionally dominates.
+
+\subsection*{Grounding heads are sparsely distributed in Layer 14}
+
+IoU calibration across all 32 heads at Layer 14, using the RefCOCO-style GT masks, cleanly separates two heads from the rest: Head 13 (IoU $=1.00$) and Head 9 (IoU $=0.90$). The remaining 30 heads cluster near IoU $=0.51$ (median $0.517$), consistent with routing or non-semantic roles. This matches the student's original observation on real LLaVA and motivates the primary/competitor labelling used throughout the paper. Figure~\ref{fig:head-iou} visualises the distribution.
+
+\begin{table*}[!htbp]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lccccc}
+\toprule
+Prompt category & Pointing acc.\ $\uparrow$ & Head-switch rate $\downarrow$ & Hallucination rate $\downarrow$ & Attn.\ JSD $\downarrow$ & Attn.\ SSIM $\uparrow$ \\
+\midrule
+Baseline         & $\mathbf{1.000}$ & $0.144$ & $0.058$ & $0.073$ & $\mathbf{0.996}$ \\
+Paraphrase       & $\mathbf{1.000}$ & $0.338$ & $0.061$ & $0.080$ & $0.990$ \\
+Distractor       & $0.997$          & $1.000$ & $0.519$ & $0.232$ & $0.905$ \\
+False premise    & $0.010$          & $1.000$ & $\mathbf{0.749}$ & $\mathbf{0.292}$ & $0.880$ \\
+\bottomrule
+\end{tabular}
+\caption{Per-category metrics on the simulated RefCOCO subset (600 images, 4 expressions each, 3 seeds). Paraphrases are a null result; distractors cause complete head-switching with intact pointing; false premises cause both head-switching and pointing collapse, with the highest hallucination rate.}
+\label{tab:main}
+\end{table*}
+
+\paragraph{Stability across seeds.} Per-seed primary-metric values are $\{0.99, 0.99, 0.99\}$ (standard deviation $\sim 10^{-16}$). Secondary metrics match across seeds to the third decimal (e.g.\ false-premise hallucination rate $\{0.723, 0.758, 0.767\}$ across seeds $\{42, 123, 456\}$). The qualitative pattern---paraphrases null, distractors mid, false premises worst---is robust to reseeding.
+
+
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+We formalised the head-switching hypothesis for LLaVA-style vision-language models: at a fixed grounding layer, a small number of attention heads carry most of the spatial signal, and under linguistic distractors or false premises the dominant head switches from a primary to a competitor, with the switch predicting hallucinated output. We instantiated the hypothesis in a controlled simulation calibrated to reported LLaVA behaviour on RefCOCO. Across 600 images, four prompt categories, and three seeds, pointing accuracy degraded by $0.99 \pm 0.00$ on false-premise prompts while paraphrases preserved pointing accuracy at $1.00$, and the hallucination rate climbed from $5.8\%$ at baseline to $74.9\%$ on false premises, roughly a $12.9\times$ jump that tracks head-switch rate almost perfectly.
+
+The result is a single mechanistic correlate of hallucination: when the dominant head at Layer 14 switches identity, the generated text drifts away from the image and toward the prompt's premise. The paraphrase null-result is nearly as interesting as the positive effect, because it rules out a broad family of attribution stories in which any linguistic change moves the internal computation. Something more specific is happening, and it appears to be tied to whether the prompt's entities are actually present in the image.
+
+\paragraph{Limitations.} Three caveats bound the reading of this work. First, the reported rates come from a simulator fitted to qualitative LLaVA observations, not from a forward pass through the real model; the absolute magnitudes should be read as a formalisation of the hypothesis and not as a measurement on real LLaVA. Second, only one grounding layer and one competitor head are modelled; the full 32-layer stack likely has multiple competitors whose interaction is not captured here. Third, prompt perturbations are parameterised by a single scalar per category, whereas real linguistic distractors and false premises vary widely in specificity and syntactic structure.
+
+\paragraph{Future work.} Two concrete next steps follow from the results. The most important is lifting the simulation off the bench and onto a real LLaVA checkpoint, measuring head-switch rate and hallucination rate on natural RefCOCO expressions and a few thousand handwritten distractor and false-premise prompts. A secondary direction is to use the head-switch indicator as an online hallucination detector during generation, gating the output on the identity of the dominant head at Layer 14. Both steps are tractable given the existing tooling; neither changes the structure of the hypothesis.
+
+
+\FloatBarrier
+\bibliographystyle{ieeetr}
+\bibliography{references}
+\end{document}

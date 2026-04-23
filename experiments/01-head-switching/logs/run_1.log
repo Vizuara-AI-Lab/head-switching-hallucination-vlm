@@ -1,0 +1,4 @@
+RESULT: metric=0.9900 seed=42
+RESULT: metric=0.9900 seed=123
+RESULT: metric=0.9900 seed=456
+SUMMARY: {"name": "pointing_accuracy_degradation_false_premise", "mean": 0.9899999999999999, "std": 1.1102230246251565e-16, "n_seeds": 3}

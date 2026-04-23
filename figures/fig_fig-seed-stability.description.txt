@@ -1,0 +1,15 @@
+Scatter/dot plot: x=seed label, y=primary metric, with three dots at y=0.99 on seeds 42/123/456 and a horizontal mean line at 0.99. Axis range y in [0, 1].
+
+DATA (render 3 dots exactly, y=primary metric in 0..1):
+- seed=42: primary_metric=0.99
+- seed=123: primary_metric=0.99
+- seed=456: primary_metric=0.99
+- Draw a solid horizontal mean line at y=0.99 across all three x positions.
+
+AXES:
+- x: seed, ticks at 42, 123, 456 (categorical, equally spaced).
+- y: pointing-accuracy degradation on false_premise prompts, range 0.0..1.0, ticks at 0.0, 0.25, 0.5, 0.75, 1.0.
+
+LEGEND:
+- Blue filled circle marker: per-seed primary metric.
+- Dashed grey horizontal line: mean across seeds (y=0.99).

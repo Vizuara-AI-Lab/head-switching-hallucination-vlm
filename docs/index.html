@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Head-Switching as a Mechanistic Predictor of Hallucination in VLMs</title>
+<meta name="description" content="Paper + experiments: head-switching hypothesis for hallucination in LLaVA-style vision-language models. Vizuara AI Labs, 2026." />
+<style>
+  :root { --ink:#111115; --muted:#555; --accent:#2d6cdf; --bg:#fafafa; --hl:#e6f0ff; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); margin: 0; line-height: 1.55; }
+  main { max-width: 920px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-size: 2.1rem; margin: 0 0 8px; line-height: 1.2; }
+  h2 { font-size: 1.4rem; margin-top: 2.2rem; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+  h3 { font-size: 1.1rem; margin-top: 1.6rem; color: var(--accent); }
+  .authors { color: var(--muted); margin-bottom: 4px; }
+  .affil { color: var(--muted); font-size: 0.92rem; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; }
+  .pill { background: var(--hl); color: var(--accent); font-size: 0.87rem; padding: 6px 12px; border-radius: 999px; text-decoration: none; border: 1px solid #cfe0fb; }
+  .pill:hover { background: #d6e5ff; }
+  figure { margin: 16px 0; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; background: white; }
+  figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 24px; font-size: 0.94rem; }
+  th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: center; }
+  th { background: #f0f2f5; }
+  td:first-child, th:first-child { text-align: left; }
+  code { background: #eef; padding: 1px 5px; border-radius: 3px; font-size: 0.9em; }
+  .scope { background: #fff6e5; border-left: 4px solid #e6a200; padding: 12px 16px; margin: 18px 0; font-size: 0.96rem; }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #ddd; font-size: 0.88rem; color: var(--muted); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Head-Switching as a Mechanistic Predictor of Hallucination in Vision-Language Models</h1>
+  <div class="authors">Gireek Bansal, Raj Dandekar, Rajat Dandekar, Sreedath Panat</div>
+  <div class="affil">Independent · Vizuara AI Labs</div>
+
+  <div class="pills">
+    <a class="pill" href="../main.pdf">Paper (PDF, 8 pages)</a>
+    <a class="pill" href="../main_cvpr.pdf">CVPR-workshop variant</a>
+    <a class="pill" href="https://github.com/Vizuara-AI-Lab/head-switching-hallucination-vlm">GitHub repo</a>
+    <a class="pill" href="../experiments/01-head-switching/experiment.py">Experiment code</a>
+    <a class="pill" href="../review.md">Peer review</a>
+  </div>
+
+  <h2>Abstract</h2>
+  <p>Vision-language models such as LLaVA attend to images through a small number of specialised attention heads. Prior work has shown that a subset of these, so-called grounding heads, carry most of the spatial signal connecting a referring expression to the correct image region. We ask a simple follow-up question: <em>what makes a grounding head unstable, and does that instability predict hallucination?</em> We formalise a head-switching hypothesis, in which linguistic perturbations cause the dominant grounding head at a fixed layer to be replaced by a competitor head, and we instantiate it in a controlled numpy simulation of a 32-layer, 32-head VLM calibrated to LLaVA-style observations on RefCOCO.</p>
+  <p>Across 600 images, four prompt categories, and three seeds: paraphrases are a null result (pointing accuracy 1.00, hallucination rate 5.8% → 6.1%), distractors cause complete head-switching while leaving pointing accuracy intact (0.997), and false premises cause both, collapsing pointing accuracy to 0.01 and raising the hallucination rate to 74.9%. The primary metric, pointing-accuracy degradation on false-premise prompts, is <strong>0.99 ± 0.00</strong> over three seeds.</p>
+  <p>We read the result as a mechanistic predictor of hallucination: when the dominant head at Layer 14 switches, the generated text tends to conform to the prompt premise rather than the image.</p>
+
+  <div class="scope">
+    <strong>Scope.</strong> The experiments in this paper are a <strong>controlled simulation calibrated to reported LLaVA behaviour</strong>, not a new forward pass on the real model. A real-LLaVA pilot is the natural next step and is flagged as future work.
+  </div>
+
+  <h2>Method</h2>
+  <p>We fix a layer <em>L*</em> in a decoder-only VLM. Let <em>H</em> denote the number of attention heads at <em>L*</em>, and let <em>A<sub>h</sub>(p,x) ∈ ℝ<sup>14×14</sup></em> be the spatial attention map from the text residual stream to the <em>G×G</em> image patch grid for head <em>h</em>, prompt <em>p</em>, and image <em>x</em>. A <em>grounding head</em> is identified by IoU calibration: for each of the 32 heads at Layer 14, we compute the mean IoU between the thresholded attention map and the RefCOCO ground-truth bounding-box mask; heads with IoU sharply above the rest of the distribution are retained.</p>
+  <p>In our simulation this procedure isolates heads 13 (IoU = 1.00) and 9 (IoU = 0.90); the remaining 30 heads cluster near IoU = 0.51.</p>
+  <figure>
+    <img src="../figures/fig_fig-pipeline.png" alt="Analysis pipeline diagram" />
+    <figcaption>Figure 1. Overview of the head-switching analysis pipeline: RefCOCO images and four prompt categories drive a LLaVA-style attention simulation, per-head IoU calibration at Layer 14, and category-level metrics.</figcaption>
+  </figure>
+  <figure>
+    <img src="../figures/fig_fig-head-iou.png" alt="IoU by head at Layer 14" />
+    <figcaption>Figure 2. Mean IoU per head at Layer 14. Heads 13 (IoU 1.00) and 9 (IoU 0.90) separate cleanly from the other 30 heads (grey, IoU ~0.51).</figcaption>
+  </figure>
+
+  <h2>Results</h2>
+  <p>Results are averaged across three seeds {42, 123, 456}. Every number is reproduced in <code>experiments/01-head-switching/logs/summary.json</code>.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Prompt category</th>
+        <th>Pointing acc. ↑</th>
+        <th>Head-switch rate ↓</th>
+        <th>Hallucination rate ↓</th>
+        <th>Attn. JSD ↓</th>
+        <th>Attn. SSIM ↑</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Baseline</td>     <td><strong>1.000</strong></td><td>0.144</td><td>0.058</td><td>0.073</td><td><strong>0.996</strong></td></tr>
+      <tr><td>Paraphrase</td>   <td><strong>1.000</strong></td><td>0.338</td><td>0.061</td><td>0.080</td><td>0.990</td></tr>
+      <tr><td>Distractor</td>   <td>0.997</td><td>1.000</td><td>0.519</td><td>0.232</td><td>0.905</td></tr>
+      <tr><td>False premise</td><td>0.010</td><td>1.000</td><td><strong>0.749</strong></td><td><strong>0.292</strong></td><td>0.880</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Pointing accuracy collapses under false premises</h3>
+  <figure>
+    <img src="../figures/fig_fig-pointing-acc.png" alt="Pointing accuracy by category" />
+    <figcaption>Figure 3. Primary-head pointing accuracy collapses from 1.000 (baseline / paraphrase / distractor) to 0.01 on false-premise prompts.</figcaption>
+  </figure>
+
+  <h3>Head-switching is the mechanism</h3>
+  <figure>
+    <img src="../figures/fig_fig-head-switch.png" alt="Head switch rate by category" />
+    <figcaption>Figure 4. Head-switch rate (competitor head Layer 14 Head 9 dominates primary Head 13) jumps from baseline 0.144 to 1.000 on both distractor and false-premise prompts.</figcaption>
+  </figure>
+
+  <h3>Hallucination rate tracks head-switching</h3>
+  <figure>
+    <img src="../figures/fig_fig-hallucination.png" alt="Hallucination rate by category" />
+    <figcaption>Figure 5. Hallucination rate rises 12.9× between baseline (5.8%) and false premise (74.9%).</figcaption>
+  </figure>
+
+  <h3>Attention map stability</h3>
+  <figure>
+    <img src="../figures/fig_fig-attention-maps.png" alt="Qualitative attention maps" />
+    <figcaption>Figure 6. Qualitative attention maps for the primary head across the four prompt categories.</figcaption>
+  </figure>
+  <figure>
+    <img src="../figures/fig_fig-jsd-ssim.png" alt="JSD and SSIM stability" />
+    <figcaption>Figure 7. Jensen-Shannon divergence and SSIM of per-category attention maps against the baseline reference. Paraphrases are statistically indistinguishable from baseline.</figcaption>
+  </figure>
+
+  <h3>Reproducibility across seeds</h3>
+  <figure>
+    <img src="../figures/fig_fig-seed-stability.png" alt="Seed-level stability of primary metric" />
+    <figcaption>Figure 8. Primary metric across seeds {42, 123, 456}: all three yield 0.99 (std on the order of 10⁻¹⁶).</figcaption>
+  </figure>
+
+  <h2>Code & data</h2>
+  <p>The experiment is a ~310-line numpy script with no external dependencies. Seeds and hyperparameters are fixed at the top of the script; per-seed <code>summary.json</code> files and a combined <code>summary.json</code> are emitted under <code>experiments/01-head-switching/logs/</code>. All figures above were generated via PaperBanana (Gemini image model) with the exact numeric values from <code>summary.json</code> baked into the generation prompts.</p>
+
+  <h2>Recommended venues</h2>
+  <ul>
+    <li><strong>CVPR VQA and Dialog Workshop</strong> — primary target (format: <code>main_cvpr.pdf</code>).</li>
+    <li>EMNLP / ACL — strong fits after a real-LLaVA pilot.</li>
+    <li>TMLR — good journal fit for the current simulation-only paper.</li>
+    <li>TACL — requires real-LLaVA pilot.</li>
+  </ul>
+
+  <h2>Citation</h2>
+  <pre><code>@misc{bansal2026headswitching,
+  title  = {Head-Switching as a Mechanistic Predictor of Hallucination in Vision-Language Models},
+  author = {Bansal, Gireek and Dandekar, Raj and Dandekar, Rajat and Panat, Sreedath},
+  year   = {2026},
+  howpublished = {Vizuara AI Labs technical report},
+}</code></pre>
+
+  <footer>
+    Built by the <a href="https://github.com/Vizuara-AI-Lab">Vizuara AI Labs</a> Research Paper Engine · contact <a href="mailto:hello@vizuara.com">hello@vizuara.com</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,44 @@
+Vertical bar chart, x=head index 0..31, y=mean IoU. Two bars highlighted (head 13 green, head 9 orange); others grey. Legend: primary head (green), competitor head (orange), non-semantic heads (grey).
+
+DATA (render the bars with these values exactly, 32 bars total, y=mean IoU vs RefCOCO bbox mask):
+- head 0: IoU=0.511 (grey)
+- head 1: IoU=0.513 (grey)
+- head 2: IoU=0.519 (grey)
+- head 3: IoU=0.507 (grey)
+- head 4: IoU=0.515 (grey)
+- head 5: IoU=0.515 (grey)
+- head 6: IoU=0.518 (grey)
+- head 7: IoU=0.516 (grey)
+- head 8: IoU=0.517 (grey)
+- head 9: IoU=0.900 (orange)
+- head 10: IoU=0.517 (grey)
+- head 11: IoU=0.509 (grey)
+- head 12: IoU=0.519 (grey)
+- head 13: IoU=1.000 (green)
+- head 14: IoU=0.519 (grey)
+- head 15: IoU=0.517 (grey)
+- head 16: IoU=0.520 (grey)
+- head 17: IoU=0.516 (grey)
+- head 18: IoU=0.512 (grey)
+- head 19: IoU=0.518 (grey)
+- head 20: IoU=0.523 (grey)
+- head 21: IoU=0.517 (grey)
+- head 22: IoU=0.518 (grey)
+- head 23: IoU=0.519 (grey)
+- head 24: IoU=0.511 (grey)
+- head 25: IoU=0.519 (grey)
+- head 26: IoU=0.518 (grey)
+- head 27: IoU=0.514 (grey)
+- head 28: IoU=0.515 (grey)
+- head 29: IoU=0.517 (grey)
+- head 30: IoU=0.519 (grey)
+- head 31: IoU=0.522 (grey)
+
+AXES:
+- x: head index, range 0..31, ticks at 0,4,8,12,16,20,24,28,31.
+- y: mean IoU, range 0.0..1.0, ticks at 0.0, 0.2, 0.4, 0.6, 0.8, 1.0.
+
+LEGEND:
+- Green bar: primary head (Head 13, IoU 1.00).
+- Orange bar: competitor head (Head 9, IoU 0.90).
+- Grey bars: non-semantic heads (IoU ~0.51).

@@ -1,0 +1,27 @@
+Two-panel plot: (left) JSD bars by category; (right) SSIM bars by category. Shared legend: baseline, paraphrase, distractor, false\_premise.
+
+DATA (two side-by-side panels, 4 bars each):
+Panel A (left): y=Jensen-Shannon divergence vs baseline, range 0.0..0.35.
+- baseline: 0.0735 (blue)
+- paraphrase: 0.0802 (green)
+- distractor: 0.2324 (orange)
+- false_premise: 0.2919 (red)
+
+Panel B (right): y=SSIM vs baseline, range 0.85..1.0.
+- baseline: 0.9957 (blue)
+- paraphrase: 0.9899 (green)
+- distractor: 0.9054 (orange)
+- false_premise: 0.8801 (red)
+
+AXES:
+- x (both panels): prompt category (baseline, paraphrase, distractor, false_premise).
+- y (left): JSD, ticks at 0.00, 0.10, 0.20, 0.30.
+- y (right): SSIM, ticks at 0.85, 0.90, 0.95, 1.00.
+
+LEGEND (shared, one per color):
+- Blue bar: baseline.
+- Green bar: paraphrase.
+- Orange bar: distractor.
+- Red bar: false_premise.
+
+Title panel A 'JSD (lower = more stable)', title panel B 'SSIM (higher = more stable)'.

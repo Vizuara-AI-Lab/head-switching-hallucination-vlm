@@ -1,0 +1,20 @@
+Block diagram: (left) RefCOCO image + 4 prompt categories; (middle) simulated 32x32 attention stack with Layer 14 highlighted; (right) metric outputs (pointing acc, head switch, hallucination); arrows from middle showing primary head 13 vs competitor head 9.
+
+LEGEND:
+- Muted blue rectangles: RefCOCO image inputs and prompt blocks.
+- Muted peach rectangle: simulated 32x32 attention stack (32 layers x 32 heads), with Layer 14 highlighted in a darker peach stroke.
+- Green arrow + label: primary head (Layer 14 Head 13).
+- Orange arrow + label: competitor head (Layer 14 Head 9).
+- Grey rectangles: metric output boxes.
+
+LABELS (render verbatim):
+- RefCOCO image
+- Prompt categories: baseline / paraphrase / distractor / false premise
+- LLaVA-style attention simulation
+- 32 x 32 attention stack
+- Layer 14
+- Primary head (H13)
+- Competitor head (H9)
+- Pointing accuracy
+- Head switch rate
+- Hallucination rate

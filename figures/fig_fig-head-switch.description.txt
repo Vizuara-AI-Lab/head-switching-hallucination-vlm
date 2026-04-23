@@ -1,0 +1,19 @@
+Bar chart with the same four-category x-axis as Fig. pointing-acc; y=head-switch rate in 0..1. Error bars across 3 seeds. Dashed horizontal line at baseline value 0.144 labelled 'baseline'.
+
+DATA (render the 4 bars exactly, y=head-switch rate in 0..1):
+- baseline: 0.144 +/- 0.005 (blue)
+- paraphrase: 0.338 +/- 0.018 (green)
+- distractor: 1.000 +/- 0.00 (orange)
+- false_premise: 1.000 +/- 0.00 (red)
+
+AXES:
+- x: prompt category (baseline, paraphrase, distractor, false_premise).
+- y: head-switch rate, range 0.0..1.0, ticks at 0.0, 0.25, 0.5, 0.75, 1.0.
+
+LEGEND:
+- Blue bar: baseline.
+- Green bar: paraphrase.
+- Orange bar: distractor.
+- Red bar: false_premise.
+- Dashed horizontal grey line at y=0.144 labelled 'baseline'.
+- Thin black error bars: std across 3 seeds.

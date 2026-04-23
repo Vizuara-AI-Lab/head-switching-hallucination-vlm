@@ -1,0 +1,76 @@
+{
+  "seed": 42,
+  "primary_metric_name": "pointing_accuracy_degradation_false_premise",
+  "primary_metric": 0.99,
+  "iou_by_head_layer14": [
+    0.5099031329154968,
+    0.5115063190460205,
+    0.5195494294166565,
+    0.5112109780311584,
+    0.5134972929954529,
+    0.5139588713645935,
+    0.5153305530548096,
+    0.5194365978240967,
+    0.5185517072677612,
+    0.8955494165420532,
+    0.5207845568656921,
+    0.5132224559783936,
+    0.5117265582084656,
+    1.0,
+    0.5160507559776306,
+    0.5231195688247681,
+    0.5238324403762817,
+    0.5179658532142639,
+    0.5083891153335571,
+    0.519822895526886,
+    0.5208399891853333,
+    0.5173417925834656,
+    0.5215121507644653,
+    0.5275043249130249,
+    0.5107033848762512,
+    0.5180029273033142,
+    0.5175110101699829,
+    0.5170121788978577,
+    0.5138260126113892,
+    0.5129594206809998,
+    0.514523446559906,
+    0.5241067409515381
+  ],
+  "per_category": {
+    "baseline": {
+      "mean_jsd_vs_baseline": 0.07359182417647453,
+      "mean_ssim_vs_baseline": 0.9956874399886704,
+      "pointing_accuracy_primary_head": 1.0,
+      "attn_entropy_primary_head": 3.9401644259597775,
+      "head_switch_rate": 0.14166666666666666,
+      "hallucination_rate": 0.056666666666666664
+    },
+    "paraphrase": {
+      "mean_jsd_vs_baseline": 0.08033610461228802,
+      "mean_ssim_vs_baseline": 0.9898732928366917,
+      "pointing_accuracy_primary_head": 1.0,
+      "attn_entropy_primary_head": 4.3981327808684085,
+      "head_switch_rate": 0.32166666666666666,
+      "hallucination_rate": 0.06166666666666667
+    },
+    "distractor": {
+      "mean_jsd_vs_baseline": 0.2324331638891577,
+      "mean_ssim_vs_baseline": 0.9054049163933007,
+      "pointing_accuracy_primary_head": 0.9983333333333333,
+      "attn_entropy_primary_head": 5.223194916603485,
+      "head_switch_rate": 1.0,
+      "hallucination_rate": 0.5466666666666666
+    },
+    "false_premise": {
+      "mean_jsd_vs_baseline": 0.29192743466048066,
+      "mean_ssim_vs_baseline": 0.8800893372156406,
+      "pointing_accuracy_primary_head": 0.01,
+      "attn_entropy_primary_head": 5.256594465828675,
+      "head_switch_rate": 1.0,
+      "hallucination_rate": 0.7233333333333334
+    }
+  },
+  "n_instances": 600,
+  "training_time_s": 0.0,
+  "peak_gpu_memory_gb": 0.0
+}

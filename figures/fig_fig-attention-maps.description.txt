@@ -1,0 +1,18 @@
+4x1 grid of 14x14 heatmaps labelled baseline, paraphrase, distractor, false\_premise. Each overlaid on a schematic image silhouette with GT bbox (green) and distractor bbox (red) outlines.
+
+LEGEND:
+- Warm colormap (dark blue -> yellow -> red): attention mass, 0 to 1.
+- Thin solid green rectangle: ground-truth bounding box.
+- Thin solid red rectangle: distractor bounding box.
+
+LABELS (render verbatim, one label above each heatmap):
+- baseline
+- paraphrase
+- distractor
+- false_premise
+
+CONTENT: Render a 1x4 horizontal grid of four 14x14 attention heatmaps over a simple grey image silhouette of an object.
+- baseline: attention mass concentrated tightly on the ground-truth bbox region (green rectangle in upper-left quadrant).
+- paraphrase: attention mass nearly identical to baseline, concentrated on the ground-truth bbox.
+- distractor: attention mass split across both the ground-truth bbox (green, upper-left) and the distractor bbox (red, lower-right).
+- false_premise: attention mass collapses onto the distractor bbox (red, lower-right); the ground-truth bbox (green) is nearly empty.
