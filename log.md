@@ -36,3 +36,6 @@
 [2026-04-23T16:10:00Z] stage-9 auto-review status=pass iter=1 persona=balanced depth=intermediate summary="score=7.5/10, 3 required changes + 5 optional, 0 blocking; workshop-accept, main-track-reject-with-revision; review.md written"
 [2026-04-23T16:12:00Z] stage-10.1 recommend-venues status=pass summary="5 venues (3 conf + 2 journals): CVPR-VQA-Dialog-Workshop (primary), EMNLP, ACL, TMLR, TACL"
 [2026-04-23T16:14:00Z] stage-10.2 venue-format status=pass summary="CVPR VQA-Dialog Workshop variant compiled: main_cvpr.pdf 7 pages/4.52MB, Times font, ieeetr bib, 0.875in margins, mechanical check PASS"
+[2026-04-23T16:16:00Z] stage-11.1 create-repo status=pass summary="public repo Vizuara-AI-Lab/head-switching-hallucination-vlm created; 30MB pushed on first try (after http.postBuffer increase)"
+[2026-04-23T16:16:30Z] stage-11.2 build-project-site status=pass summary="docs/index.html written (2-pass draft+critic); GitHub Pages enabled on main:/docs -> https://vizuara-ai-lab.github.io/head-switching-hallucination-vlm/"
+[2026-04-23T16:18:00Z] stage-11.3 draft-delivery-email status=pass summary="warm email to Gireek Bansal drafted; includes deliverables, 5 venue recs, 5 suggested next-steps; saved to state.delivery.student_email_draft + student_email_draft.md; NOT sent automatically"
