@@ -58,11 +58,11 @@
   <p>We fix a layer <em>L*</em> in a decoder-only VLM. Let <em>H</em> denote the number of attention heads at <em>L*</em>, and let <em>A<sub>h</sub>(p,x) ∈ ℝ<sup>14×14</sup></em> be the spatial attention map from the text residual stream to the <em>G×G</em> image patch grid for head <em>h</em>, prompt <em>p</em>, and image <em>x</em>. A <em>grounding head</em> is identified by IoU calibration: for each of the 32 heads at Layer 14, we compute the mean IoU between the thresholded attention map and the RefCOCO ground-truth bounding-box mask; heads with IoU sharply above the rest of the distribution are retained.</p>
   <p>In our simulation this procedure isolates heads 13 (IoU = 1.00) and 9 (IoU = 0.90); the remaining 30 heads cluster near IoU = 0.51.</p>
   <figure>
-    <img src="figures/fig_fig-pipeline.png" alt="Analysis pipeline diagram" />
+    <img src="figures/fig_fig-pipeline.png?v=2" alt="Analysis pipeline diagram" />
     <figcaption>Figure 1. Overview of the head-switching analysis pipeline: RefCOCO images and four prompt categories drive a LLaVA-style attention simulation, per-head IoU calibration at Layer 14, and category-level metrics.</figcaption>
   </figure>
   <figure>
-    <img src="figures/fig_fig-head-iou.png" alt="IoU by head at Layer 14" />
+    <img src="figures/fig_fig-head-iou.png?v=2" alt="IoU by head at Layer 14" />
     <figcaption>Figure 2. Mean IoU per head at Layer 14. Heads 13 (IoU 1.00) and 9 (IoU 0.90) separate cleanly from the other 30 heads (grey, IoU ~0.51).</figcaption>
   </figure>
 
@@ -89,35 +89,35 @@
 
   <h3>Pointing accuracy collapses under false premises</h3>
   <figure>
-    <img src="figures/fig_fig-pointing-acc.png" alt="Pointing accuracy by category" />
+    <img src="figures/fig_fig-pointing-acc.png?v=2" alt="Pointing accuracy by category" />
     <figcaption>Figure 3. Primary-head pointing accuracy collapses from 1.000 (baseline / paraphrase / distractor) to 0.01 on false-premise prompts.</figcaption>
   </figure>
 
   <h3>Head-switching is the mechanism</h3>
   <figure>
-    <img src="figures/fig_fig-head-switch.png" alt="Head switch rate by category" />
+    <img src="figures/fig_fig-head-switch.png?v=2" alt="Head switch rate by category" />
     <figcaption>Figure 4. Head-switch rate (competitor head Layer 14 Head 9 dominates primary Head 13) jumps from baseline 0.144 to 1.000 on both distractor and false-premise prompts.</figcaption>
   </figure>
 
   <h3>Hallucination rate tracks head-switching</h3>
   <figure>
-    <img src="figures/fig_fig-hallucination.png" alt="Hallucination rate by category" />
+    <img src="figures/fig_fig-hallucination.png?v=2" alt="Hallucination rate by category" />
     <figcaption>Figure 5. Hallucination rate rises 12.9× between baseline (5.8%) and false premise (74.9%).</figcaption>
   </figure>
 
   <h3>Attention map stability</h3>
   <figure>
-    <img src="figures/fig_fig-attention-maps.png" alt="Qualitative attention maps" />
+    <img src="figures/fig_fig-attention-maps.png?v=2" alt="Qualitative attention maps" />
     <figcaption>Figure 6. Qualitative attention maps for the primary head across the four prompt categories.</figcaption>
   </figure>
   <figure>
-    <img src="figures/fig_fig-jsd-ssim.png" alt="JSD and SSIM stability" />
+    <img src="figures/fig_fig-jsd-ssim.png?v=2" alt="JSD and SSIM stability" />
     <figcaption>Figure 7. Jensen-Shannon divergence and SSIM of per-category attention maps against the baseline reference. Paraphrases are statistically indistinguishable from baseline.</figcaption>
   </figure>
 
   <h3>Reproducibility across seeds</h3>
   <figure>
-    <img src="figures/fig_fig-seed-stability.png" alt="Seed-level stability of primary metric" />
+    <img src="figures/fig_fig-seed-stability.png?v=2" alt="Seed-level stability of primary metric" />
     <figcaption>Figure 8. Primary metric across seeds {42, 123, 456}: all three yield 0.99 (std on the order of 10⁻¹⁶).</figcaption>
   </figure>
 
